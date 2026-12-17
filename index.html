@@ -451,11 +451,21 @@ function vTaskD(){const t=(S.tasks||[]).find(q=>q.id===topen);if(!t){topen='';re
 const k=dk(tcur),dn=t.rep?!!(t.dn&&t.dn[k]):t.x===k,sd=s=>new Date(s+'T00:00:00').toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'});
 const info=t.rep?'🔁 Repeats every day, since '+sd(t.from)+'.':'Planned for '+sd(t.d)+'.'+(t.x?' Done on '+sd(String(t.x))+'.':'');
 return `<div class="card"><button data-a="tback">‹ Tasks</button><h2 style="margin-top:14px">Task</h2><input type="text" data-a="tti" data-id="${t.id}" value="${esc(t.t)}" maxlength="120" aria-label="Task name" style="width:100%;box-sizing:border-box;font-weight:700"><p class="mu" style="margin:8px 0 12px">${info}</p><button class="${dn?'':'pri'}" data-a="ttick" data-id="${t.id}" aria-pressed="${dn}" style="width:100%">${dn?(uk==='t'+t.id+k?'Tap again to undo':'✓ Done for '+(k===dk(todayD())?'today':sd(k))+'. Tap to undo'):'Mark as done'+(k===dk(todayD())?'':' for '+sd(k))}</button></div><div class="card"><h2>Details</h2><textarea class="tdt" data-a="tno" data-id="${t.id}" maxlength="1000" placeholder="Add notes, steps, links…" aria-label="Task details">${esc(t.n||'')}</textarea></div><div class="card"><button class="del" data-a="tdel" data-id="${t.id}" style="width:100%">${tdel===t.id?'Tap again to delete this task':'Delete task'}</button></div>`}
-function render(){app.className=(area==='notes'||area==='hid')?'nonav':'';if(area==='notes'||area==='hid'){app.innerHTML=area==='notes'?vNotes():vHid();return}
+function render0(){app.className=(area==='notes'||area==='hid')?'nonav':'';if(area==='notes'||area==='hid'){app.innerHTML=area==='notes'?vNotes():vHid();return}
 let h='<div data-a="ttl" class="top">D-Track</div>';
 const NAV='<nav class="nav" aria-label="Main"><div>'+[['habits','Habits','✅'],['tasks','Tasks','📝'],['study','Study','📚'],['fit','Fitness','🏃'],['more','More','⚙️']].map(x=>`<button data-a="area" data-v="${x[0]}" class="${area===x[0]?'on':''}" ${area===x[0]?'aria-current="page"':''}><span aria-hidden="true">${x[2]}</span>${x[1]}</button>`).join('')+'</div></nav>';
 if(SY.conf)h+='<div class="card"><h2>Two different copies found</h2><p class="mu">This device and your cloud sync both have saved data. Pick the one to keep. The other one will be replaced.</p><div class="row"><button class="pri" data-a="scloud">Use cloud copy</button><button data-a="sdev">Use this device</button></div></div>';
 h+=area==='habits'?head()+tabs()+({today:vToday,month:vMonth,stats:vStats,plan:vPlan})[tab]():area==='tasks'?(topen?vTaskD():vTasks()):area==='study'?vStudy():area==='fit'?vFit():vMore();app.innerHTML=h+NAV;if(tfoc){tfoc=0;const e=document.getElementById('tn');if(e)e.focus()}}
+let navLast='';
+const navSnap=()=>area==='notes'||area==='hid'?{_dt:1,sec:1}:{_dt:1,area,tab,cmo,sp,sm,grp,foc,tst,thr,cr:cr&&!cr.h?cr.i:-1,cs,cch,ctb,fv,topen};
+function navSync(){const s=navSnap(),j=JSON.stringify(s);if(j===navLast)return;navLast=j;try{history.pushState(s,'')}catch(e){}}
+function navApply(s){if(area==='notes'||area==='hid'){unl=false;nview='root';pinMsg=''}
+area=['habits','tasks','study','fit','more'].includes(s.area)?s.area:'habits';tab=['today','month','stats','plan'].includes(s.tab)?s.tab:'today';
+cmo=!!s.cmo;sp=s.sp>=0&&s.sp<CMA.length?s.sp:-1;sm=sp>=0&&s.sm>=0&&s.sm<CMA[sp][1].length?s.sm:-1;grp=s.grp===1?1:0;foc=!!s.foc;tst=sp>=0&&!!s.tst;thr=!!s.thr;
+const V=COURSES(false),k=s.cr>=0&&s.cr<V.length?s.cr:-1,c=k>=0?V[k]:null;cr=c?{h:false,i:k}:null;cs=c&&s.cs>=0&&s.cs<c.subs.length?s.cs:-1;cch=c&&cs>=0&&s.cch>=0&&s.cch<c.subs[cs].ch.length?s.cch:-1;ctb=c&&(s.ctb==='tests'||s.ctb==='asg')?s.ctb:'';
+fv=['home','meas','steps','runs','stam','prog'].includes(s.fv)?s.fv:'home';topen=typeof s.topen==='string'?s.topen:'';cdk='';uk='';tdel=''}
+function render(){render0();navSync()}
+window.addEventListener('popstate',e=>{const s=e.state;if(!s||!s._dt)return;if(s.sec){try{history.replaceState(navSnap(),'')}catch(x){}return}navLast=JSON.stringify(s);navApply(s);render0()});
 function goals(){const k=dk(wk);return S.goals[k]||(S.goals[k]=[{t:'',d:false},{t:'',d:false},{t:'',d:false}])}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b||b.tagName==='INPUT')return;const a=b.dataset.a,v=b.dataset.v,id=b.dataset.id;if(a!=='cimp'&&a!=='cpprompt')impMsg='';const pu=uk;uk='';const unt=q=>{if(pu===q)return true;uk=q;setTimeout(()=>{if(uk===q){uk='';softRender()}},4000);return false};
 if(a==='tab')tab=v;
@@ -555,6 +565,8 @@ document.addEventListener('change',e=>{const t=e.target;if(t.id==='imp_f'&&t.fil
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='tn'){const b=document.querySelector('[data-a="tadd"]');if(b)b.click()}});
 migStudy();
 setInterval(()=>{const e=document.getElementById('tmr');if(e&&TM&&TM.run)e.textContent=fmtT(tmEl())},1000);
+try{const st=history.state;if(st&&st._dt&&!st.sec)navApply(st)}catch(e){}
+navLast=JSON.stringify(navSnap());try{history.replaceState(navSnap(),'')}catch(e){}
 render();
 syncInit();
 if('serviceWorker' in navigator&&location.protocol!=='file:'){window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))}
